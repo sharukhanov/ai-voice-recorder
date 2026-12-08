@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.apk
+*.xapk
+decompiled/
+captures/scan.txt
+captures/dump_log.txt
+# личные записи с диктофона
+captures/ops/
+*.wav
+models/
+.venv-py39/
+.env
+meetings/
+captures/wav/
+captures/settings/
