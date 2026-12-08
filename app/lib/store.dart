@@ -51,7 +51,9 @@ class RecordingStore extends ChangeNotifier {
   Future<void> init() async {
     _items.addAll(await storage.loadAll());
     if (!settings.demoAdded || (kIsWeb && byId(demoRecording().id) == null)) {
-      await _put(demoRecording());
+      for (final r in demoRecordings()) {
+        await _put(r);
+      }
       settings.demoAdded = true;
     }
     _sort();

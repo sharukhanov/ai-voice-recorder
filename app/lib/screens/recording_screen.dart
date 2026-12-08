@@ -9,9 +9,11 @@ import '../main.dart';
 import '../models.dart';
 import '../services/pdf_export.dart';
 import '../services/text_export.dart';
+import '../theme.dart';
 import 'player_bar.dart';
 
-/// Экран записи: плеер и три вкладки — Текст · Кратко · Протокол.
+/// Экран записи в стиле Liquid Glass: плеер, пилюльный переключатель Текст · Кратко · Протокол,
+/// цветные бейджи спикеров и экспорт в PDF.
 class RecordingScreen extends StatefulWidget {
   const RecordingScreen({super.key, required this.id});
   final String id;
@@ -24,6 +26,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
   AudioPlayer? _player;
   String? _loadedAudioPath;
   bool _exportingPdf = false;
+  int _tab = 0;
 
   @override
   void didChangeDependencies() {
@@ -36,7 +39,6 @@ class _RecordingScreenState extends State<RecordingScreen> {
     final r = store.byId(widget.id);
     if (r == null) return;
     final path = store.storage.audioPath(r);
-    // just_audio не воспроизводит сырой .ops напрямую — пока играем .wav (после декодирования .ops → .wav).
     if (path == null || !path.toLowerCase().endsWith('.wav') || path == _loadedAudioPath) return;
     _loadedAudioPath = path;
     final p = _player ??= AudioPlayer();
@@ -44,7 +46,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
       await p.setFilePath(path);
       if (mounted) setState(() {});
     } catch (_) {
-      // Если файл не удалось открыть плеером, просто скрываем плеер.
+      // Если файл не удалось открыть, оставляем плеер неактивным.
     }
   }
 
@@ -109,7 +111,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.picture_as_pdf_outlined),
+              leading: const Icon(Icons.picture_as_pdf_outlined, color: GlassPalette.amber),
               title: const Text('Поделиться PDF'),
               subtitle: const Text('Полный протокол и расшифровка по шаблону'),
               onTap: () {
@@ -118,7 +120,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.copy_outlined),
+              leading: const Icon(Icons.copy_outlined, color: GlassPalette.indigo),
               title: const Text('Копировать протокол'),
               onTap: () {
                 Navigator.pop(c);
@@ -126,7 +128,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.notes_outlined),
+              leading: const Icon(Icons.notes_outlined, color: GlassPalette.teal),
               title: const Text('Копировать расшифровку'),
               onTap: () {
                 Navigator.pop(c);
@@ -141,7 +143,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
                 SharePlus.instance.share(ShareParams(text: TextExport.protocol(r)));
               },
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
           ],
         ),
       ),
@@ -153,77 +155,156 @@ class _RecordingScreenState extends State<RecordingScreen> {
     final store = StoreScope.of(context);
     final r = store.byId(widget.id);
     if (r == null) {
-      return Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: Text('Запись не найдена')),
+      return AmbientBackdrop(
+        child: Scaffold(
+          appBar: AppBar(),
+          body: const Center(child: Text('Запись не найдена')),
+        ),
       );
     }
     final title = r.protocol?.title.isNotEmpty == true ? r.protocol!.title : 'Запись ${dayLabel(r.recordedAt)}';
 
-    return DefaultTabController(
-      length: 3,
+    return AmbientBackdrop(
       child: Scaffold(
-        appBar: AppBar(
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
             children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-              Text(
-                '${dayLabel(r.recordedAt)} · ${durationLabel(r.duration)}',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+              // Верхняя стеклянная шапка
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                child: Row(
+                  children: [
+                    GlassIconButton(
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      tooltip: 'Назад',
+                      onTap: () => Navigator.pop(context),
                     ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${dayLabel(r.recordedAt)} · ${durationLabel(r.duration)}',
+                            style: const TextStyle(fontSize: 12, color: GlassPalette.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (_exportingPdf)
+                      const Padding(
+                        padding: EdgeInsets.all(10),
+                        child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                      )
+                    else
+                      GlassIconButton(
+                        icon: Icons.ios_share_rounded,
+                        tooltip: 'Копировать / PDF',
+                        onTap: () => _showShareSheet(r),
+                      ),
+                  ],
+                ),
               ),
-            ],
-          ),
-          actions: [
-            if (_exportingPdf)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-              )
-            else
-              IconButton(
-                tooltip: 'Копировать / Поделиться',
-                icon: const Icon(Icons.ios_share),
-                onPressed: () => _showShareSheet(r),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: PlayerBar(player: _player, fallbackDuration: r.duration),
               ),
-          ],
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Текст'),
-              Tab(text: 'Кратко'),
-              Tab(text: 'Протокол'),
+              const SizedBox(height: 12),
+              // Стеклянный сегментный переключатель
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: GlassPill(
+                  padding: const EdgeInsets.all(4),
+                  color: const Color(0x16FFFFFF),
+                  child: Row(
+                    children: [
+                      _SegmentPill(label: 'Текст', active: _tab == 0, onTap: () => setState(() => _tab = 0)),
+                      _SegmentPill(label: 'Кратко', active: _tab == 1, onTap: () => setState(() => _tab = 1)),
+                      _SegmentPill(label: 'Протокол', active: _tab == 2, onTap: () => setState(() => _tab = 2)),
+                    ],
+                  ),
+                ),
+              ),
+              if (r.status == RecordingStatus.failed && r.error != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  child: GlassCard(
+                    radius: 16,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    color: GlassPalette.coral.withValues(alpha: 0.16),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(r.error!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5)),
+                        ),
+                        TextButton(onPressed: () => store.process(r), child: const Text('Повторить')),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 10),
+              Expanded(
+                child: IndexedStack(
+                  index: _tab,
+                  children: [
+                    _TranscriptTab(
+                      r: r,
+                      onTapSpeaker: (sp) => _renameSpeaker(r, sp),
+                      onTapTimecode: (sec) => _player?.seek(Duration(milliseconds: (sec * 1000).round())),
+                      onCopyAll: () => _copyText(TextExport.transcript(r), 'Текст'),
+                    ),
+                    _SummaryTab(r: r),
+                    _ProtocolTab(r: r),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
-        body: Column(
-          children: [
-            if (_player != null) ...[
-              PlayerBar(player: _player!),
-              const Divider(height: 1),
-            ],
-            if (r.status == RecordingStatus.failed && r.error != null)
-              MaterialBanner(
-                content: Text(r.error!, maxLines: 3, overflow: TextOverflow.ellipsis),
-                actions: [
-                  TextButton(onPressed: () => store.process(r), child: const Text('Повторить')),
-                ],
-              ),
-            Expanded(
-              child: TabBarView(
-                children: [
-                  _TranscriptTab(
-                    r: r,
-                    onTapSpeaker: (sp) => _renameSpeaker(r, sp),
-                    onTapTimecode: (sec) => _player?.seek(Duration(milliseconds: (sec * 1000).round())),
-                  ),
-                  _SummaryTab(r: r),
-                  _ProtocolTab(r: r),
-                ],
-              ),
+      ),
+    );
+  }
+}
+
+class _SegmentPill extends StatelessWidget {
+  const _SegmentPill({required this.label, required this.active, required this.onTap});
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            color: active ? const Color(0x2EFFFFFF) : Colors.transparent,
+            border: active ? Border.all(color: GlassPalette.border) : null,
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+              color: active ? GlassPalette.textPrimary : GlassPalette.textSecondary,
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -231,14 +312,20 @@ class _RecordingScreenState extends State<RecordingScreen> {
 }
 
 class _TranscriptTab extends StatelessWidget {
-  const _TranscriptTab({required this.r, required this.onTapSpeaker, required this.onTapTimecode});
+  const _TranscriptTab({
+    required this.r,
+    required this.onTapSpeaker,
+    required this.onTapTimecode,
+    required this.onCopyAll,
+  });
+
   final Recording r;
   final void Function(int speaker) onTapSpeaker;
   final void Function(double seconds) onTapTimecode;
+  final VoidCallback onCopyAll;
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
     if (r.utterances.isEmpty) {
       return _PlaceholderState(
         icon: Icons.subtitles_outlined,
@@ -248,44 +335,73 @@ class _TranscriptTab extends StatelessWidget {
             : 'Идёт обработка записи…',
       );
     }
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-      itemCount: r.utterances.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 14),
-      itemBuilder: (context, i) {
-        final u = r.utterances[i];
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 36),
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                InkWell(
-                  borderRadius: BorderRadius.circular(6),
-                  onTap: () => onTapSpeaker(u.speaker),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(
-                      r.speakerName(u.speaker),
-                      style: t.textTheme.labelLarge?.copyWith(color: t.colorScheme.primary),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                InkWell(
-                  borderRadius: BorderRadius.circular(6),
-                  onTap: () => onTapTimecode(u.start),
-                  child: Text(
-                    timecode(u.start),
-                    style: t.textTheme.labelMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
-                  ),
-                ),
-              ],
+            const Text(
+              'Нажмите на спикера, чтобы задать имя',
+              style: TextStyle(fontSize: 12, color: GlassPalette.textMuted),
             ),
-            const SizedBox(height: 4),
-            SelectableText(u.text, style: t.textTheme.bodyLarge),
+            const Spacer(),
+            GlassPill(
+              onTap: onCopyAll,
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+              color: const Color(0x18FFFFFF),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.copy_rounded, size: 13, color: GlassPalette.textSecondary),
+                  SizedBox(width: 5),
+                  Text('Копировать', style: TextStyle(fontSize: 12, color: GlassPalette.textSecondary)),
+                ],
+              ),
+            ),
           ],
-        );
-      },
+        ),
+        const SizedBox(height: 12),
+        for (final u in r.utterances)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: GlassCard(
+              radius: 20,
+              padding: const EdgeInsets.all(15),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      SpeakerBadge(
+                        speaker: u.speaker,
+                        name: r.speakerName(u.speaker),
+                        onTap: () => onTapSpeaker(u.speaker),
+                      ),
+                      const Spacer(),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => onTapTimecode(u.start),
+                        child: Text(
+                          timecode(u.start),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: GlassPalette.textMuted,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SelectableText(
+                    u.text,
+                    style: const TextStyle(fontSize: 15, height: 1.45, color: GlassPalette.textPrimary),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -301,33 +417,67 @@ class _SummaryTab extends StatelessWidget {
     if (p == null) {
       return _NoProtocolState(r: r, onGenerate: () => store.regenerateProtocol(r));
     }
-    final t = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 36),
       children: [
-        SelectableText(p.summary.isEmpty ? '—' : p.summary, style: t.textTheme.bodyLarge?.copyWith(height: 1.45)),
+        GlassCard(
+          radius: 22,
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'РЕЗЮМЕ',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.0, color: GlassPalette.textSecondary),
+              ),
+              const SizedBox(height: 10),
+              SelectableText(
+                p.summary.isEmpty ? '—' : p.summary,
+                style: const TextStyle(fontSize: 15, height: 1.5, color: GlassPalette.textPrimary),
+              ),
+            ],
+          ),
+        ),
         if (p.topics.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          Text('Темы обсуждения', style: t.textTheme.titleMedium),
-          const SizedBox(height: 8),
+          const SizedBox(height: 18),
+          const Padding(
+            padding: EdgeInsets.only(left: 4, bottom: 10),
+            child: Text(
+              'ТЕМЫ ОБСУЖДЕНИЯ',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.0, color: GlassPalette.textSecondary),
+            ),
+          ),
           for (final topic in p.topics)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text(topic.title, style: const TextStyle(fontWeight: FontWeight.w600))),
-                      if (topic.timecodes.isNotEmpty)
-                        Text(topic.timecodes, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+              padding: const EdgeInsets.only(bottom: 10),
+              child: GlassCard(
+                radius: 20,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(topic.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                        ),
+                        if (topic.timecodes.isNotEmpty)
+                          Text(
+                            topic.timecodes,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: GlassPalette.textMuted,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (topic.summary.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(topic.summary, style: const TextStyle(fontSize: 13.5, height: 1.4, color: GlassPalette.textSecondary)),
                     ],
-                  ),
-                  if (topic.summary.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(topic.summary, style: t.textTheme.bodyMedium),
                   ],
-                ],
+                ),
               ),
             ),
         ],
@@ -347,99 +497,133 @@ class _ProtocolTab extends StatelessWidget {
     if (p == null) {
       return _NoProtocolState(r: r, onGenerate: () => store.regenerateProtocol(r));
     }
-    final t = Theme.of(context);
-    Widget section(String title, Widget child) => Padding(
-          padding: const EdgeInsets.only(bottom: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: t.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              child,
-            ],
+
+    Widget label(String t) => Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 10),
+          child: Text(
+            t,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.0, color: GlassPalette.textSecondary),
           ),
         );
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 36),
       children: [
-        section(
-          'Договорённости и решения',
-          p.agreements.isEmpty
-              ? Text('—', style: t.textTheme.bodyMedium)
+        label('ЗАДАЧИ'),
+        if (p.tasks.isEmpty)
+          const GlassCard(radius: 18, child: Text('—', style: TextStyle(color: GlassPalette.textSecondary)))
+        else
+          for (final task in p.tasks)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: GlassCard(
+                radius: 20,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(task.task, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        _MetaTag(icon: Icons.person_outline_rounded, text: task.owner.isEmpty ? '—' : task.owner),
+                        _MetaTag(icon: Icons.event_outlined, text: task.deadline.isEmpty ? '—' : task.deadline),
+                        if (task.timecode.isNotEmpty && task.timecode != '—')
+                          _MetaTag(icon: Icons.schedule_rounded, text: task.timecode),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        const SizedBox(height: 16),
+        label('ДОГОВОРЁННОСТИ И РЕШЕНИЯ'),
+        GlassCard(
+          radius: 20,
+          padding: const EdgeInsets.all(16),
+          child: p.agreements.isEmpty
+              ? const Text('—', style: TextStyle(color: GlassPalette.textSecondary))
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final a in p.agreements)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(a.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                            if (a.summary.isNotEmpty) Text(a.summary, style: t.textTheme.bodyMedium),
-                          ],
-                        ),
-                      ),
+                    for (var i = 0; i < p.agreements.length; i++) ...[
+                      if (i > 0) const Divider(height: 20),
+                      Text(p.agreements[i].title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+                      if (p.agreements[i].summary.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(p.agreements[i].summary,
+                            style: const TextStyle(fontSize: 13.5, height: 1.4, color: GlassPalette.textSecondary)),
+                      ],
+                    ],
                   ],
                 ),
         ),
-        section(
-          'Задачи',
-          p.tasks.isEmpty
-              ? Text('—', style: t.textTheme.bodyMedium)
-              : Column(
-                  children: [
-                    for (final task in p.tasks)
-                      Card(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(task.task, style: const TextStyle(fontWeight: FontWeight.w600)),
-                              const SizedBox(height: 4),
-                              Wrap(
-                                spacing: 12,
-                                runSpacing: 4,
-                                children: [
-                                  Text('Ответственный: ${task.owner.isEmpty ? '—' : task.owner}',
-                                      style: t.textTheme.bodySmall),
-                                  Text('Срок: ${task.deadline.isEmpty ? '—' : task.deadline}',
-                                      style: t.textTheme.bodySmall),
-                                  if (task.timecode.isNotEmpty && task.timecode != '—')
-                                    Text(task.timecode,
-                                        style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-        ),
-        if (p.context.isNotEmpty) section('Контекст', SelectableText(p.context, style: t.textTheme.bodyMedium)),
-        section(
-          'Карточка записи',
-          Column(
+        if (p.context.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          label('КОНТЕКСТ'),
+          GlassCard(
+            radius: 20,
+            padding: const EdgeInsets.all(16),
+            child: SelectableText(p.context, style: const TextStyle(fontSize: 14, height: 1.45, color: GlassPalette.textSecondary)),
+          ),
+        ],
+        const SizedBox(height: 16),
+        label('КАРТОЧКА ЗАПИСИ'),
+        GlassCard(
+          radius: 20,
+          padding: const EdgeInsets.all(16),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Дата записи: ${fullDate(r.recordedAt)}'),
-              Text('Длительность: ${timecode(r.duration)}'),
-              Text('Спикеров: ${p.speakersCount ?? r.speakersCount}'),
-              if (p.qualityComment.isNotEmpty) Text('Качество: ${p.qualityComment}'),
+              Text('Дата записи: ${fullDate(r.recordedAt)}', style: const TextStyle(fontSize: 13.5)),
+              const SizedBox(height: 4),
+              Text('Длительность: ${timecode(r.duration)}', style: const TextStyle(fontSize: 13.5)),
+              const SizedBox(height: 4),
+              Text('Спикеров: ${p.speakersCount ?? r.speakersCount}', style: const TextStyle(fontSize: 13.5)),
+              if (p.qualityComment.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text('Качество: ${p.qualityComment}', style: const TextStyle(fontSize: 13.5, color: GlassPalette.textSecondary)),
+              ],
             ],
           ),
         ),
-        if (store.settings.llmConfigured && r.utterances.isNotEmpty)
+        if (store.settings.llmConfigured && r.utterances.isNotEmpty) ...[
+          const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: r.status.busy ? null : () => store.regenerateProtocol(r),
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh_rounded),
             label: const Text('Пересобрать протокол'),
           ),
+        ],
       ],
+    );
+  }
+}
+
+class _MetaTag extends StatelessWidget {
+  const _MetaTag({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: const Color(0x16FFFFFF),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: GlassPalette.borderSoft),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: GlassPalette.textSecondary),
+          const SizedBox(width: 5),
+          Text(text, style: const TextStyle(fontSize: 12, color: GlassPalette.textSecondary)),
+        ],
+      ),
     );
   }
 }
@@ -477,7 +661,7 @@ class _NoProtocolState extends StatelessWidget {
     return Center(
       child: FilledButton.icon(
         onPressed: onGenerate,
-        icon: const Icon(Icons.auto_awesome),
+        icon: const Icon(Icons.auto_awesome_rounded),
         label: const Text('Сделать протокол'),
       ),
     );
@@ -492,21 +676,26 @@ class _PlaceholderState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 48, color: t.colorScheme.onSurfaceVariant),
-            const SizedBox(height: 12),
-            Text(title, style: t.textTheme.titleMedium),
-            const SizedBox(height: 6),
-            Text(subtitle,
+        padding: const EdgeInsets.all(28),
+        child: GlassCard(
+          radius: 24,
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 42, color: GlassPalette.textSecondary),
+              const SizedBox(height: 12),
+              Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500)),
+              const SizedBox(height: 6),
+              Text(
+                subtitle,
                 textAlign: TextAlign.center,
-                style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-          ],
+                style: const TextStyle(fontSize: 13.5, height: 1.4, color: GlassPalette.textSecondary),
+              ),
+            ],
+          ),
         ),
       ),
     );

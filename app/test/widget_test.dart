@@ -21,7 +21,7 @@ void main() {
     expect(parsed['title'], 'Тест');
   });
 
-  testWidgets('app opens with demo recording and navigates to tabs', (tester) async {
+  testWidgets('app opens with demo recordings and navigates to recording tabs', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final settings = await Settings.load();
     final store = RecordingStore(settings, await mem.open());
@@ -30,10 +30,10 @@ void main() {
     await tester.pumpWidget(App(store: store));
     await tester.pumpAndSettle();
 
-    expect(find.text('Записи'), findsOneWidget);
-    expect(find.text('Пример: переезд сервиса и пилот'), findsOneWidget);
+    expect(find.text('Переезд сервиса и пилот'), findsOneWidget);
+    expect(find.text('Закупка партии диктофонов AIREC'), findsOneWidget);
 
-    await tester.tap(find.text('Пример: переезд сервиса и пилот'));
+    await tester.tap(find.text('Переезд сервиса и пилот'));
     await tester.pumpAndSettle();
 
     expect(find.text('Текст'), findsOneWidget);
