@@ -63,15 +63,20 @@ class RecordingStore extends ChangeNotifier {
     }
   }
 
-  /// Длительность по размеру файла: .ops — 80 байт на 20 мс (4000 Б/с), WAV 16 кГц 16 бит — 32000 Б/с.
+  /// Длительность по размеру файла: .ops — 4000 Б/с, WAV 16 кГц — 32000 Б/с,
+  /// для сжатых аудио с телефона (.m4a, .mp3, .aac, .ogg) — приблизительная оценка.
   static double? durationFromSize(String name, int size) {
     final ext = name.split('.').last.toLowerCase();
     if (ext == 'ops') return size / 4000;
     if (ext == 'wav') return (size - 44).clamp(0, size) / 32000;
+    if (const {'m4a', 'mp3', 'aac', 'ogg', 'opus'}.contains(ext)) return (size / 16000).clamp(1, 36000);
     return null;
   }
 
-  Future<ImportResult> importFiles(List<ImportFile> files) async {
+  Future<ImportResult> importFiles(
+    List<ImportFile> files, {
+    RecordingSource source = RecordingSource.files,
+  }) async {
     final res = ImportResult();
     final added = <Recording>[];
     for (final f in files) {
@@ -95,6 +100,7 @@ class RecordingStore extends ChangeNotifier {
         recordedAt: dateFromRecorderName(id) ?? DateTime.now(),
         duration: dur,
         audioFile: audio,
+        source: source,
       );
       await _put(r);
       added.add(r);

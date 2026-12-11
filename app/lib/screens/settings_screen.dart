@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
 import '../theme.dart';
+import 'onboarding_screen.dart';
 
 /// Настройки в стиле Liquid Glass: ИИ-сервер для протоколов и фильтр коротких записей.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.onSelectTab});
+  final void Function(int tab)? onSelectTab;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -61,18 +63,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Text(
                   'Настройки',
                   style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w300,
-                    letterSpacing: -0.6,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.9,
                     color: GlassPalette.textPrimary,
                   ),
                 ),
               ),
               GlassPill(
                 onTap: _save,
-                color: GlassPalette.indigo.withValues(alpha: 0.35),
-                borderColor: GlassPalette.indigo.withValues(alpha: 0.65),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                color: GlassPalette.inkButton,
+                borderColor: GlassPalette.inkButton,
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                 child: const Text(
                   'Сохранить',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white),
@@ -166,13 +168,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   max: 60,
                   divisions: 12,
                   activeColor: GlassPalette.indigo,
-                  inactiveColor: const Color(0x26FFFFFF),
+                  inactiveColor: GlassPalette.border,
                   onChanged: (v) => setState(() => _minSec = v.round()),
                 ),
                 const Text(
                   'Отсеивает случайные короткие записи при включении диктофона.',
                   style: TextStyle(fontSize: 12.5, color: GlassPalette.textMuted),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          const Padding(
+            padding: EdgeInsets.only(left: 4, bottom: 10),
+            child: Text(
+              'О ПРИЛОЖЕНИИ',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.0, color: GlassPalette.textSecondary),
+            ),
+          ),
+          GlassCard(
+            radius: 20,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            onTap: () async {
+              final tab = await Navigator.push<int>(
+                context,
+                MaterialPageRoute(builder: (_) => const OnboardingScreen(replay: true)),
+              );
+              if (tab != null && widget.onSelectTab != null) {
+                widget.onSelectTab!(tab);
+              }
+            },
+            child: const Row(
+              children: [
+                Icon(Icons.auto_awesome_outlined, size: 20, color: GlassPalette.indigo),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Text('Показать онбординг заново', style: TextStyle(fontSize: 14.5)),
+                ),
+                Icon(Icons.chevron_right_rounded, color: GlassPalette.textMuted),
               ],
             ),
           ),

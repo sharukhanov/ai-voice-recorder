@@ -22,6 +22,7 @@ List<Recording> demoRecordings() => [
           ),
         ],
         status: RecordingStatus.ready,
+        source: RecordingSource.phone,
         speakerNames: {1: 'Сергей', 2: 'Алексей'},
         protocol: Protocol(
           title: 'Закупка партии диктофонов AIREC',
@@ -93,6 +94,7 @@ Recording demoRecording() {
     duration: 86,
     utterances: u,
     status: RecordingStatus.ready,
+    source: RecordingSource.airec,
     speakerNames: {2: 'Андрей', 3: 'Мария'},
     protocol: Protocol(
       title: 'Переезд сервиса и пилот',

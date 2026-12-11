@@ -95,6 +95,16 @@ class Protocol {
       };
 }
 
+/// Откуда пришла запись.
+enum RecordingSource {
+  airec('Диктофон AIREC'),
+  phone('Запись на телефоне'),
+  files('Аудиофайл');
+
+  const RecordingSource(this.label);
+  final String label;
+}
+
 /// Этап обработки записи.
 enum RecordingStatus {
   /// Скачана с диктофона, ждёт расшифровки.
@@ -119,6 +129,7 @@ class Recording {
     this.utterances = const [],
     this.protocol,
     this.status = RecordingStatus.imported,
+    this.source = RecordingSource.airec,
     this.error,
     Map<int, String>? speakerNames,
   }) : speakerNames = speakerNames ?? {};
@@ -136,6 +147,7 @@ class Recording {
   List<Utterance> utterances;
   Protocol? protocol;
   RecordingStatus status;
+  final RecordingSource source;
   String? error;
 
   /// Имена спикеров, которые задал пользователь: 1 → «Андрей».
@@ -148,6 +160,9 @@ class Recording {
   /// Первая строка текста для списка.
   String get preview => utterances.isEmpty ? '' : utterances.first.text;
 
+  /// Краткое саммари для карточки в списке (если протокола ещё нет — начало расшифровки).
+  String get cardSummary => (protocol?.summary.isNotEmpty ?? false) ? protocol!.summary : preview;
+
   factory Recording.fromJson(Map<String, dynamic> j) => Recording(
         id: j['id'] as String,
         recordedAt: DateTime.parse(j['recorded_at'] as String),
@@ -156,6 +171,7 @@ class Recording {
         utterances: _list(j['utterances']).map(Utterance.fromJson).toList(),
         protocol: j['protocol'] == null ? null : Protocol.fromJson(j['protocol'] as Map<String, dynamic>),
         status: RecordingStatus.values.asNameMap()[j['status']] ?? RecordingStatus.imported,
+        source: RecordingSource.values.asNameMap()[j['source']] ?? RecordingSource.airec,
         error: j['error'] as String?,
         speakerNames: (j['speaker_names'] as Map<String, dynamic>? ?? {})
             .map((k, v) => MapEntry(int.parse(k), v as String)),
@@ -170,6 +186,7 @@ class Recording {
         'protocol': protocol?.toJson(),
         // Незавершённая обработка после перезапуска начинается заново.
         'status': (status.busy ? RecordingStatus.imported : status).name,
+        'source': source.name,
         'error': error,
         'speaker_names': speakerNames.map((k, v) => MapEntry('$k', v)),
       };

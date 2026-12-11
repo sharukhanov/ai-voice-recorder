@@ -30,4 +30,7 @@ class Settings {
 
   bool get demoAdded => _p.getBool('demo_added') ?? false;
   set demoAdded(bool v) => _p.setBool('demo_added', v);
+
+  bool get onboardingSeen => _p.getBool('onboarding_seen') ?? false;
+  set onboardingSeen(bool v) => _p.setBool('onboarding_seen', v);
 }

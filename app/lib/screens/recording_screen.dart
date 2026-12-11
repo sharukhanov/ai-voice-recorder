@@ -223,8 +223,9 @@ class _RecordingScreenState extends State<RecordingScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: GlassPill(
+                  elevated: false,
                   padding: const EdgeInsets.all(4),
-                  color: const Color(0x16FFFFFF),
+                  color: GlassPalette.surfaceTint,
                   child: Row(
                     children: [
                       _SegmentPill(label: 'Текст', active: _tab == 0, onTap: () => setState(() => _tab = 0)),
@@ -293,8 +294,10 @@ class _SegmentPill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            color: active ? const Color(0x2EFFFFFF) : Colors.transparent,
-            border: active ? Border.all(color: GlassPalette.border) : null,
+            color: active ? Colors.white : Colors.transparent,
+            boxShadow: active
+                ? const [BoxShadow(color: Color(0x12111827), blurRadius: 8, offset: Offset(0, 2))]
+                : null,
           ),
           alignment: Alignment.center,
           child: Text(
@@ -346,9 +349,10 @@ class _TranscriptTab extends StatelessWidget {
             ),
             const Spacer(),
             GlassPill(
+              elevated: false,
               onTap: onCopyAll,
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-              color: const Color(0x18FFFFFF),
+              color: Colors.white,
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -612,9 +616,8 @@ class _MetaTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: const Color(0x16FFFFFF),
+        color: GlassPalette.surfaceTint,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: GlassPalette.borderSoft),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

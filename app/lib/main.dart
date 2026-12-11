@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/home_shell.dart';
+import 'screens/onboarding_screen.dart';
 import 'services/settings.dart';
 import 'services/storage.dart';
 import 'store.dart';
@@ -34,7 +35,7 @@ class App extends StatelessWidget {
         title: 'Диктофон',
         debugShowCheckedModeBanner: false,
         theme: buildGlassTheme(),
-        home: const HomeShell(),
+        home: store.settings.onboardingSeen ? const HomeShell() : const OnboardingScreen(),
       ),
     );
   }

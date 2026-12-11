@@ -19,6 +19,15 @@ String durationLabel(double seconds) {
   return '${m ~/ 60} ч ${two(m % 60)} мин';
 }
 
+/// Длительность целиком, чтобы не путать со временем записи: «1 мин 26 с», «6 мин 52 с», «1 ч 05 мин», «40 с».
+String durationLong(double seconds) {
+  final s = seconds.round();
+  if (s < 60) return '$s с';
+  final m = s ~/ 60, sec = s % 60;
+  if (m < 60) return sec == 0 ? '$m мин' : '$m мин $sec с';
+  return '${m ~/ 60} ч ${two(m % 60)} мин';
+}
+
 const _months = [
   'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
   'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',

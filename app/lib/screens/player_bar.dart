@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../format.dart';
 import '../theme.dart';
 
-/// Стеклянный плеер записи: play/pause, ±10 с, перемотка, скорость 1×–2×.
+/// Светлый воздушный плеер записи: play/pause, ±10 с, перемотка, скорость 1×–2×.
 class PlayerBar extends StatefulWidget {
   const PlayerBar({super.key, required this.player, required this.fallbackDuration});
   final AudioPlayer? player;
@@ -81,9 +81,8 @@ class _PlayerBarState extends State<PlayerBar> {
     final speed = hasAudio ? player.speed : 1.0;
 
     return GlassCard(
-      radius: 22,
+      radius: 24,
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-      color: const Color(0x1AFFFFFF),
       child: Column(
         children: [
           SliderTheme(
@@ -91,9 +90,9 @@ class _PlayerBarState extends State<PlayerBar> {
               trackHeight: 3,
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-              activeTrackColor: GlassPalette.textPrimary,
-              inactiveTrackColor: const Color(0x28FFFFFF),
-              thumbColor: GlassPalette.textPrimary,
+              activeTrackColor: GlassPalette.inkButton,
+              inactiveTrackColor: GlassPalette.border,
+              thumbColor: GlassPalette.inkButton,
             ),
             child: Slider(
               value: total > 0 ? pos : 0,
@@ -144,12 +143,12 @@ class _PlayerBarState extends State<PlayerBar> {
                   height: 44,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: hasAudio ? GlassPalette.textPrimary : const Color(0x22FFFFFF),
+                    color: hasAudio ? GlassPalette.inkButton : GlassPalette.surfaceTint,
                   ),
                   child: Icon(
                     playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                     size: 26,
-                    color: hasAudio ? GlassPalette.bg : GlassPalette.textMuted,
+                    color: hasAudio ? Colors.white : GlassPalette.textMuted,
                   ),
                 ),
               ),
