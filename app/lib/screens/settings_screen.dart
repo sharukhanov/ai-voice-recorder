@@ -167,6 +167,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
+                // Память диктофона (обновляется по Bluetooth; сейчас показан пример с AIREC 16 ГБ)
+                Container(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  decoration: BoxDecoration(
+                    color: GlassPalette.bg,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.sd_storage_outlined, size: 16, color: GlassPalette.textSecondary),
+                          SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              'Свободно на диктофоне',
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: GlassPalette.textSecondary),
+                            ),
+                          ),
+                          Text(
+                            '14,9 ГБ из 16 ГБ',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: GlassPalette.textPrimary,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 9),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: const LinearProgressIndicator(
+                          value: 1.1 / 16.0,
+                          minHeight: 6,
+                          backgroundColor: GlassPalette.surfaceTint,
+                          valueColor: AlwaysStoppedAnimation<Color>(GlassPalette.inkButton),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Занято 1,1 ГБ · обновляется при подключении по Bluetooth',
+                        style: TextStyle(fontSize: 11.5, color: GlassPalette.textMuted),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
@@ -238,7 +288,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 if (_bleExpanded) ...[
                   const SizedBox(height: 8),
-                  const _DeviceSpecRow(icon: Icons.sd_storage_outlined, title: 'Память диктофона', value: 'по BLE'),
                   const _DeviceSpecRow(icon: Icons.graphic_eq_rounded, title: 'Чувствительность микрофона', value: '1–5'),
                   const _DeviceSpecRow(icon: Icons.power_settings_new_rounded, title: 'Запись при включении', value: 'Boot rec'),
                   const _DeviceSpecRow(icon: Icons.timer_outlined, title: 'Автовыключение', value: '30 мин'),
