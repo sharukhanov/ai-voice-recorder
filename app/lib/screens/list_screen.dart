@@ -62,7 +62,7 @@ class _ListScreenState extends State<ListScreen> {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return all;
     return all.where((r) {
-      final inTitle = (r.protocol?.title ?? '').toLowerCase().contains(q);
+      final inTitle = r.displayTitle('').toLowerCase().contains(q);
       final inSummary = (r.protocol?.summary ?? '').toLowerCase().contains(q);
       final inText = r.utterances.any((u) => u.text.toLowerCase().contains(q));
       return inTitle || inSummary || inText;
@@ -327,7 +327,7 @@ class _AtomsRecordingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = r.protocol?.title.isNotEmpty == true ? r.protocol!.title : 'Запись ${dayLabel(r.recordedAt)}';
+    final title = r.displayTitle('Запись ${dayLabel(r.recordedAt)}');
     final summary = r.status == RecordingStatus.ready ? r.cardSummary : r.status.label;
 
     return GlassCard(

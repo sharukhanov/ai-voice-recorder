@@ -11,7 +11,7 @@ class TextExport {
     final p = r.protocol;
     if (p == null) return transcript(r);
     final b = StringBuffer()
-      ..writeln(p.title.isEmpty ? 'Запись встречи' : p.title)
+      ..writeln(r.displayTitle('Запись встречи'))
       ..writeln('${fullDate(r.recordedAt)} · ${timecode(r.duration)}')
       ..writeln()
       ..writeln('Кратко')

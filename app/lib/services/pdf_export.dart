@@ -43,7 +43,7 @@ class PdfExport {
     }
 
     final p = r.protocol;
-    final title = (p?.title.isNotEmpty ?? false) ? p!.title : 'Запись встречи';
+    final title = r.displayTitle('Запись встречи');
     final content = <pw.Widget>[
       pw.Text(title, style: h1),
       pw.SizedBox(height: 4),
@@ -117,7 +117,7 @@ class PdfExport {
   /// Имя файла: 2026-11-21_1617 Название.pdf
   static String fileName(Recording r) {
     final d = r.recordedAt;
-    final t = (r.protocol?.title ?? '').replaceAll(RegExp(r'[\\/:*?"<>|]'), '').trim();
+    final t = r.displayTitle('').replaceAll(RegExp(r'[\\/:*?"<>|]'), '').trim();
     final base = '${d.year}-${two(d.month)}-${two(d.day)}_${two(d.hour)}${two(d.minute)}';
     return t.isEmpty ? '$base.pdf' : '$base $t.pdf';
   }

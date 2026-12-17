@@ -142,6 +142,7 @@ class Recording {
     required this.recordedAt,
     required this.duration,
     this.audioFile,
+    this.customTitle,
     this.utterances = const [],
     this.protocol,
     this.status = RecordingStatus.imported,
@@ -160,6 +161,9 @@ class Recording {
   /// Имя аудиофайла в папке записи (.ops или .wav).
   final String? audioFile;
 
+  /// Заголовок, заданный пользователем вручную (имеет приоритет над заголовком от ИИ).
+  String? customTitle;
+
   List<Utterance> utterances;
   Protocol? protocol;
   RecordingStatus status;
@@ -174,12 +178,15 @@ class Recording {
   int get speakersCount => utterances.map((u) => u.speaker).toSet().length;
 
   /// Склеивает подряд идущие реплики одного спикера в единые интервалы `start – end`
-  /// (если между ними нет большой паузы), чтобы не дробить речь по секундам.
+  /// (если между ними нет паузы >15 с и блок короче ~3 минут), чтобы не дробить речь по секундам.
   List<Utterance> get groupedUtterances {
     if (utterances.isEmpty) return const [];
     final out = <Utterance>[];
     for (final u in utterances) {
-      if (out.isNotEmpty && out.last.speaker == u.speaker && (u.start - out.last.end) <= 15) {
+      if (out.isNotEmpty &&
+          out.last.speaker == u.speaker &&
+          (u.start - out.last.end) <= 15 &&
+          (u.end - out.last.start) <= 180) {
         final prev = out.removeLast();
         out.add(Utterance(
           start: prev.start,
@@ -194,6 +201,13 @@ class Recording {
     return out;
   }
 
+  /// Отображаемый заголовок: ручной → от ИИ → запасной.
+  String displayTitle(String fallback) {
+    if (customTitle != null && customTitle!.trim().isNotEmpty) return customTitle!.trim();
+    if (protocol != null && protocol!.title.trim().isNotEmpty) return protocol!.title.trim();
+    return fallback;
+  }
+
   /// Первая строка текста для списка.
   String get preview => utterances.isEmpty ? '' : utterances.first.text;
 
@@ -205,6 +219,7 @@ class Recording {
         recordedAt: DateTime.parse(j['recorded_at'] as String),
         duration: (j['duration'] as num).toDouble(),
         audioFile: j['audio_file'] as String?,
+        customTitle: j['custom_title'] as String?,
         utterances: _list(j['utterances']).map(Utterance.fromJson).toList(),
         protocol: j['protocol'] == null ? null : Protocol.fromJson(j['protocol'] as Map<String, dynamic>),
         status: RecordingStatus.values.asNameMap()[j['status']] ?? RecordingStatus.imported,
@@ -219,6 +234,7 @@ class Recording {
         'recorded_at': recordedAt.toIso8601String(),
         'duration': duration,
         'audio_file': audioFile,
+        'custom_title': customTitle,
         'utterances': utterances.map((u) => u.toJson()).toList(),
         'protocol': protocol?.toJson(),
         // Незавершённая обработка после перезапуска начинается заново.

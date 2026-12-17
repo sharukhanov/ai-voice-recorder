@@ -56,6 +56,35 @@ class _RecordingScreenState extends State<RecordingScreen> {
     super.dispose();
   }
 
+  Future<void> _renameTitle(Recording r) async {
+    final store = StoreScope.of(context);
+    final current = r.displayTitle('');
+    final ctrl = TextEditingController(text: current);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Название записи'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(hintText: 'Введите название встречи'),
+          onSubmitted: (v) => Navigator.pop(c, v),
+        ),
+        actions: [
+          if (r.customTitle != null && r.protocol?.title.isNotEmpty == true)
+            TextButton(onPressed: () => Navigator.pop(c, ''), child: const Text('Сбросить')),
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Отмена')),
+          FilledButton(onPressed: () => Navigator.pop(c, ctrl.text), child: const Text('Сохранить')),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (result != null) {
+      await store.renameRecording(r, result);
+    }
+  }
+
   Future<void> _renameSpeaker(Recording r, int speaker) async {
     final store = StoreScope.of(context);
     final ctrl = TextEditingController(text: r.speakerNames[speaker] ?? '');
@@ -172,7 +201,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
         ),
       );
     }
-    final title = r.protocol?.title.isNotEmpty == true ? r.protocol!.title : 'Запись ${dayLabel(r.recordedAt)}';
+    final title = r.displayTitle('Запись ${dayLabel(r.recordedAt)}');
 
     return AmbientBackdrop(
       topTint: true,
@@ -244,11 +273,30 @@ class _RecordingScreenState extends State<RecordingScreen> {
                                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: GlassPalette.textMuted),
                               ),
                               const SizedBox(height: 8),
-                              Text(
-                                title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: GlassPalette.serif(size: 25, height: 1.18),
+                              InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () => _renameTitle(r),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 2),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          title,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GlassPalette.serif(size: 25, height: 1.18),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      const Padding(
+                                        padding: EdgeInsets.only(top: 6),
+                                        child: Icon(Icons.edit_outlined, size: 17, color: GlassPalette.textMuted),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ],
                           ),
@@ -479,34 +527,30 @@ class _SummaryTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 36),
       children: [
-        // Акцентный блок главного резюме — сразу отделяется от списка тем
+        // Спокойный монохромный блок главного резюме
         GlassCard(
-          radius: 24,
-          padding: const EdgeInsets.all(20),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              GlassPalette.indigo.withValues(alpha: 0.08),
-              Colors.white,
-            ],
-          ),
+          radius: 22,
+          padding: const EdgeInsets.all(18),
+          color: GlassPalette.bg,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.auto_awesome_rounded, size: 16, color: GlassPalette.indigo),
-                  SizedBox(width: 7),
-                  Text(
-                    'ГЛАВНОЕ О ВСТРЕЧЕ',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.9,
-                      color: GlassPalette.indigo,
+                  const Icon(Icons.auto_awesome_outlined, size: 15, color: GlassPalette.textSecondary),
+                  const SizedBox(width: 7),
+                  const Expanded(
+                    child: Text(
+                      'ГЛАВНОЕ О ВСТРЕЧЕ',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.9,
+                        color: GlassPalette.textSecondary,
+                      ),
                     ),
                   ),
+                  _StatPill(icon: Icons.people_outline_rounded, text: 'Спикеров: ${p.speakersCount ?? r.speakersCount}'),
                 ],
               ),
               const SizedBox(height: 12),
@@ -517,19 +561,6 @@ class _SummaryTab extends StatelessWidget {
                   height: 1.54,
                   color: GlassPalette.textPrimary,
                 ),
-              ),
-              const SizedBox(height: 16),
-              Container(height: 1, color: GlassPalette.border),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _StatPill(icon: Icons.people_outline_rounded, text: 'Спикеров: ${p.speakersCount ?? r.speakersCount}'),
-                  _StatPill(icon: Icons.topic_outlined, text: 'Тем: ${p.topics.length}'),
-                  _StatPill(icon: Icons.handshake_outlined, text: 'Решений: ${p.agreements.length}'),
-                  _StatPill(icon: Icons.check_circle_outline_rounded, text: 'Поручений: ${p.tasks.length}'),
-                ],
               ),
             ],
           ),
@@ -616,16 +647,16 @@ class _TimelineTopicRow extends StatelessWidget {
                   width: 28,
                   height: 28,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    color: GlassPalette.indigo.withValues(alpha: 0.1),
+                    color: GlassPalette.surfaceSubtle,
                   ),
                   child: Text(
                     numLabel,
                     style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: GlassPalette.indigo,
+                      color: GlassPalette.textPrimary,
                       fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -713,11 +744,11 @@ class _ProtocolTab extends StatelessWidget {
       return _NoProtocolState(r: r, onGenerate: () => store.regenerateProtocol(r));
     }
 
-    Widget sectionHeader(IconData icon, Color color, String title, {int? count}) => Padding(
+    Widget sectionHeader(IconData icon, String title, {int? count}) => Padding(
           padding: const EdgeInsets.only(left: 2, bottom: 10),
           child: Row(
             children: [
-              Icon(icon, size: 16, color: color),
+              Icon(icon, size: 15, color: GlassPalette.textSecondary),
               const SizedBox(width: 7),
               Text(
                 title,
@@ -733,12 +764,12 @@ class _ProtocolTab extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
+                    color: GlassPalette.surfaceSubtle,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     '$count',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: GlassPalette.textPrimary),
                   ),
                 ),
               ],
@@ -746,13 +777,34 @@ class _ProtocolTab extends StatelessWidget {
           ),
         );
 
+    Widget numBadge(int n) => Container(
+          width: 24,
+          height: 24,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: GlassPalette.border),
+          ),
+          child: Text(
+            '$n',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: GlassPalette.textPrimary,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        );
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 36),
       children: [
         // 1. Договорённости и решения
-        sectionHeader(Icons.handshake_outlined, GlassPalette.emerald, 'ДОГОВОРЁННОСТИ И РЕШЕНИЯ', count: p.agreements.length),
+        sectionHeader(Icons.handshake_outlined, 'ДОГОВОРЁННОСТИ И РЕШЕНИЯ', count: p.agreements.length),
         GlassCard(
           radius: 22,
+          color: GlassPalette.bg,
           padding: const EdgeInsets.all(16),
           child: p.agreements.isEmpty
               ? const Text('Явных договорённостей не зафиксировано', style: TextStyle(color: GlassPalette.textMuted))
@@ -764,19 +816,7 @@ class _ProtocolTab extends StatelessWidget {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            width: 24,
-                            height: 24,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: GlassPalette.emerald.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              '${i + 1}',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: GlassPalette.emerald),
-                            ),
-                          ),
+                          numBadge(i + 1),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -790,7 +830,7 @@ class _ProtocolTab extends StatelessWidget {
                                   const SizedBox(height: 4),
                                   Text(
                                     p.agreements[i].summary,
-                                    style: const TextStyle(fontSize: 13.5, height: 1.4, color: GlassPalette.textSecondary),
+                                    style: const TextStyle(fontSize: 13.5, height: 1.44, color: GlassPalette.textSecondary),
                                   ),
                                 ],
                               ],
@@ -805,10 +845,11 @@ class _ProtocolTab extends StatelessWidget {
         const SizedBox(height: 20),
 
         // 2. Поручения и задачи
-        sectionHeader(Icons.task_alt_rounded, GlassPalette.indigo, 'ПОРУЧЕНИЯ И ЗАДАЧИ', count: p.tasks.length),
+        sectionHeader(Icons.task_alt_rounded, 'ПОРУЧЕНИЯ И ЗАДАЧИ', count: p.tasks.length),
         if (p.tasks.isEmpty)
           const GlassCard(
             radius: 22,
+            color: GlassPalette.bg,
             child: Text('Конкретных поручений не зафиксировано', style: TextStyle(color: GlassPalette.textMuted)),
           )
         else
@@ -817,23 +858,12 @@ class _ProtocolTab extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 10),
               child: GlassCard(
                 radius: 22,
+                color: GlassPalette.bg,
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 24,
-                      height: 24,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: GlassPalette.indigo.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        '${i + 1}',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: GlassPalette.indigo),
-                      ),
-                    ),
+                    numBadge(i + 1),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -872,74 +902,66 @@ class _ProtocolTab extends StatelessWidget {
         // 3. Позиции участников
         if (p.positions.isNotEmpty) ...[
           const SizedBox(height: 12),
-          sectionHeader(Icons.record_voice_over_outlined, GlassPalette.violet, 'ПОЗИЦИИ УЧАСТНИКОВ', count: p.positions.length),
-          for (var i = 0; i < p.positions.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: GlassCard(
-                radius: 22,
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: GlassPalette.speakerColor(i + 1),
+          sectionHeader(Icons.record_voice_over_outlined, 'ПОЗИЦИИ УЧАСТНИКОВ', count: p.positions.length),
+          GlassCard(
+            radius: 22,
+            color: GlassPalette.bg,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < p.positions.length; i++) ...[
+                  if (i > 0) const Divider(height: 22),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          p.positions[i].participant.isEmpty ? 'Участник' : p.positions[i].participant,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: GlassPalette.textPrimary,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            p.positions[i].participant.isEmpty ? 'Участник' : p.positions[i].participant,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: GlassPalette.speakerColor(i + 1),
-                            ),
+                      ),
+                      if (p.positions[i].timecode.isNotEmpty && p.positions[i].timecode != '—')
+                        Text(
+                          p.positions[i].timecode,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: GlassPalette.textMuted,
+                            fontFeatures: [FontFeature.tabularFigures()],
                           ),
                         ),
-                        if (p.positions[i].timecode.isNotEmpty && p.positions[i].timecode != '—')
-                          Text(
-                            p.positions[i].timecode,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: GlassPalette.textMuted,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      p.positions[i].position,
-                      style: const TextStyle(fontSize: 14.5, height: 1.44, color: GlassPalette.textPrimary),
-                    ),
-                  ],
-                ),
-              ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    p.positions[i].position,
+                    style: const TextStyle(fontSize: 14, height: 1.44, color: GlassPalette.textSecondary),
+                  ),
+                ],
+              ],
             ),
+          ),
         ],
 
         // 4. Дополнительный контекст
         if (p.context.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          sectionHeader(Icons.notes_rounded, GlassPalette.amber, 'ДОПОЛНИТЕЛЬНЫЙ КОНТЕКСТ'),
+          const SizedBox(height: 20),
+          sectionHeader(Icons.notes_rounded, 'ДОПОЛНИТЕЛЬНЫЙ КОНТЕКСТ'),
           GlassCard(
             radius: 22,
+            color: GlassPalette.bg,
             padding: const EdgeInsets.all(16),
             child: IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Container(
-                    width: 3,
+                    width: 2.5,
                     decoration: BoxDecoration(
-                      color: GlassPalette.amber.withValues(alpha: 0.7),
+                      color: GlassPalette.textMuted.withValues(alpha: 0.45),
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -957,9 +979,10 @@ class _ProtocolTab extends StatelessWidget {
         ],
 
         const SizedBox(height: 20),
-        sectionHeader(Icons.info_outline_rounded, GlassPalette.textMuted, 'КАРТОЧКА ЗАПИСИ'),
+        sectionHeader(Icons.info_outline_rounded, 'КАРТОЧКА ЗАПИСИ'),
         GlassCard(
           radius: 22,
+          color: GlassPalette.bg,
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1002,20 +1025,21 @@ class _MetaTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: highlight ? GlassPalette.indigo.withValues(alpha: 0.08) : GlassPalette.surfaceTint,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: GlassPalette.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: highlight ? GlassPalette.indigo : GlassPalette.textSecondary),
+          Icon(icon, size: 13, color: highlight ? GlassPalette.textPrimary : GlassPalette.textMuted),
           const SizedBox(width: 5),
           Text(
             text,
             style: TextStyle(
               fontSize: 12,
               fontWeight: highlight ? FontWeight.w600 : FontWeight.w500,
-              color: highlight ? GlassPalette.indigo : GlassPalette.textSecondary,
+              color: highlight ? GlassPalette.textPrimary : GlassPalette.textSecondary,
             ),
           ),
         ],

@@ -143,6 +143,13 @@ class RecordingStore extends ChangeNotifier {
     await process(r);
   }
 
+  Future<void> renameRecording(Recording r, String title) async {
+    final trimmed = title.trim();
+    r.customTitle = trimmed.isEmpty ? null : trimmed;
+    await storage.save(r);
+    notifyListeners();
+  }
+
   Future<void> renameSpeaker(Recording r, int speaker, String name) async {
     name = name.trim();
     if (name.isEmpty || name == 'Спикер $speaker') {
