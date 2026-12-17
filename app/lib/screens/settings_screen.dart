@@ -110,7 +110,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 20),
 
           // 1. Диктофон AIREC
-          const _SectionLabel('ДИКТОФОН AIREC'),
+          const _SectionLabel('Диктофон AIREC'),
           GlassCard(
             radius: 22,
             padding: const EdgeInsets.all(18),
@@ -299,7 +299,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 22),
 
           // 2. ИИ: выбор режима — Внешний сервер (Whisper + Qwen) или На телефоне (офлайн)
-          const _SectionLabel('РАСШИФРОВКА И ПРОТОКОЛЫ'),
+          const _SectionLabel('Расшифровка и протоколы'),
           GlassCard(
             radius: 22,
             padding: const EdgeInsets.all(16),
@@ -398,7 +398,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 22),
 
           // 3. Фильтр коротких записей
-          const _SectionLabel('ИМПОРТ ЗАПИСЕЙ'),
+          const _SectionLabel('Импорт записей'),
           GlassCard(
             radius: 22,
             padding: const EdgeInsets.all(18),
@@ -446,7 +446,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 22),
 
           // 4. О приложении
-          const _SectionLabel('О ПРИЛОЖЕНИИ'),
+          const _SectionLabel('О приложении'),
           GlassCard(
             radius: 20,
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -559,14 +559,14 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      padding: const EdgeInsets.only(left: 4, bottom: 10),
       child: Text(
         text,
         style: const TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.7,
-          color: GlassPalette.textSecondary,
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.2,
+          color: GlassPalette.textPrimary,
         ),
       ),
     );

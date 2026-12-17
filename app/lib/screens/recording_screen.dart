@@ -537,16 +537,16 @@ class _SummaryTab extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.auto_awesome_outlined, size: 15, color: GlassPalette.textSecondary),
-                  const SizedBox(width: 7),
+                  const Icon(Icons.auto_awesome_outlined, size: 17, color: GlassPalette.textPrimary),
+                  const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
-                      'ГЛАВНОЕ О ВСТРЕЧЕ',
+                      'Главное о встрече',
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 0.9,
-                        color: GlassPalette.textSecondary,
+                        letterSpacing: -0.2,
+                        color: GlassPalette.textPrimary,
                       ),
                     ),
                   ),
@@ -570,12 +570,12 @@ class _SummaryTab extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.only(left: 4, bottom: 10),
             child: Text(
-              'ХОД ОБСУЖДЕНИЯ ПО ТЕМАМ',
+              'Ход обсуждения по темам',
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 15,
                 fontWeight: FontWeight.w700,
-                letterSpacing: 0.9,
-                color: GlassPalette.textSecondary,
+                letterSpacing: -0.2,
+                color: GlassPalette.textPrimary,
               ),
             ),
           ),
@@ -748,28 +748,28 @@ class _ProtocolTab extends StatelessWidget {
           padding: const EdgeInsets.only(left: 2, bottom: 10),
           child: Row(
             children: [
-              Icon(icon, size: 15, color: GlassPalette.textSecondary),
-              const SizedBox(width: 7),
+              Icon(icon, size: 17, color: GlassPalette.textPrimary),
+              const SizedBox(width: 8),
               Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 0.9,
-                  color: GlassPalette.textSecondary,
+                  letterSpacing: -0.2,
+                  color: GlassPalette.textPrimary,
                 ),
               ),
               if (count != null && count > 0) ...[
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
-                    color: GlassPalette.surfaceSubtle,
+                    color: GlassPalette.inkButton,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     '$count',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: GlassPalette.textPrimary),
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white),
                   ),
                 ),
               ],
@@ -801,7 +801,7 @@ class _ProtocolTab extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 36),
       children: [
         // 1. Договорённости и решения
-        sectionHeader(Icons.handshake_outlined, 'ДОГОВОРЁННОСТИ И РЕШЕНИЯ', count: p.agreements.length),
+        sectionHeader(Icons.handshake_outlined, 'Договорённости и решения', count: p.agreements.length),
         GlassCard(
           radius: 22,
           color: GlassPalette.bg,
@@ -845,7 +845,7 @@ class _ProtocolTab extends StatelessWidget {
         const SizedBox(height: 20),
 
         // 2. Поручения и задачи
-        sectionHeader(Icons.task_alt_rounded, 'ПОРУЧЕНИЯ И ЗАДАЧИ', count: p.tasks.length),
+        sectionHeader(Icons.task_alt_rounded, 'Поручения и задачи', count: p.tasks.length),
         if (p.tasks.isEmpty)
           const GlassCard(
             radius: 22,
@@ -902,7 +902,7 @@ class _ProtocolTab extends StatelessWidget {
         // 3. Позиции участников
         if (p.positions.isNotEmpty) ...[
           const SizedBox(height: 12),
-          sectionHeader(Icons.record_voice_over_outlined, 'ПОЗИЦИИ УЧАСТНИКОВ', count: p.positions.length),
+          sectionHeader(Icons.record_voice_over_outlined, 'Позиции участников', count: p.positions.length),
           GlassCard(
             radius: 22,
             color: GlassPalette.bg,
@@ -949,7 +949,7 @@ class _ProtocolTab extends StatelessWidget {
         // 4. Дополнительный контекст
         if (p.context.isNotEmpty) ...[
           const SizedBox(height: 20),
-          sectionHeader(Icons.notes_rounded, 'ДОПОЛНИТЕЛЬНЫЙ КОНТЕКСТ'),
+          sectionHeader(Icons.notes_rounded, 'Дополнительный контекст'),
           GlassCard(
             radius: 22,
             color: GlassPalette.bg,
@@ -979,7 +979,7 @@ class _ProtocolTab extends StatelessWidget {
         ],
 
         const SizedBox(height: 20),
-        sectionHeader(Icons.info_outline_rounded, 'КАРТОЧКА ЗАПИСИ'),
+        sectionHeader(Icons.info_outline_rounded, 'Карточка записи'),
         GlassCard(
           radius: 22,
           color: GlassPalette.bg,
