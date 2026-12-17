@@ -50,6 +50,18 @@ class TaskItem {
   Map<String, dynamic> toJson() => {'task': task, 'owner': owner, 'deadline': deadline, 'timecode': timecode};
 }
 
+class ParticipantPosition {
+  ParticipantPosition({required this.participant, required this.position, this.timecode = ''});
+  final String participant, position, timecode;
+
+  factory ParticipantPosition.fromJson(Map<String, dynamic> j) => ParticipantPosition(
+        participant: _s(j['participant']),
+        position: _s(j['position']),
+        timecode: _s(j['timecode']),
+      );
+  Map<String, dynamic> toJson() => {'participant': participant, 'position': position, 'timecode': timecode};
+}
+
 /// Протокол встречи по шаблону docs/SUMMARY_TEMPLATE.md.
 class Protocol {
   Protocol({
@@ -58,6 +70,7 @@ class Protocol {
     required this.topics,
     required this.agreements,
     required this.tasks,
+    this.positions = const [],
     required this.context,
     this.speakersCount,
     this.qualityComment = '',
@@ -68,6 +81,7 @@ class Protocol {
   final List<Topic> topics;
   final List<Agreement> agreements;
   final List<TaskItem> tasks;
+  final List<ParticipantPosition> positions;
   final String context;
   final int? speakersCount;
   final String qualityComment;
@@ -78,6 +92,7 @@ class Protocol {
         topics: _list(j['topics']).map(Topic.fromJson).toList(),
         agreements: _list(j['agreements']).map(Agreement.fromJson).toList(),
         tasks: _list(j['tasks']).map(TaskItem.fromJson).toList(),
+        positions: _list(j['positions']).map(ParticipantPosition.fromJson).toList(),
         context: _s(j['context']),
         speakersCount: (j['speakers_count'] as num?)?.toInt(),
         qualityComment: _s(j['quality_comment']),
@@ -89,6 +104,7 @@ class Protocol {
         'topics': topics.map((e) => e.toJson()).toList(),
         'agreements': agreements.map((e) => e.toJson()).toList(),
         'tasks': tasks.map((e) => e.toJson()).toList(),
+        'positions': positions.map((e) => e.toJson()).toList(),
         'context': context,
         'speakers_count': speakersCount,
         'quality_comment': qualityComment,

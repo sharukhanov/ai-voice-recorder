@@ -49,6 +49,18 @@ List<Recording> demoRecordings() => [
               timecode: '00:18',
             ),
           ],
+          positions: [
+            ParticipantPosition(
+              participant: 'Сергей',
+              position: 'Закупать все 20 устройств строго из одной партии, чтобы совпали прошивка и Bluetooth-протокол',
+              timecode: '00:00',
+            ),
+            ParticipantPosition(
+              participant: 'Алексей',
+              position: 'Оплачивать всю партию только после проверки одного образца с приложением на iPhone',
+              timecode: '00:18',
+            ),
+          ],
           context: 'Основной риск — разные ревизии прошивки при закупке в розницу.',
           speakersCount: 2,
           qualityComment: 'Пример, сгенерированный вручную.',
@@ -134,6 +146,18 @@ Recording demoRecording() {
             owner: 'Спикер 1',
             deadline: '—',
             timecode: '01:18'),
+      ],
+      positions: [
+        ParticipantPosition(
+          participant: 'Андрей',
+          position: 'До согласования с юристами не отправлять записи встреч в облако — работать только локально',
+          timecode: '01:06',
+        ),
+        ParticipantPosition(
+          participant: 'Мария',
+          position: 'Качество расшифровки хорошее, но обязательно проверить разделение голосов на встречах из 3–4 человек',
+          timecode: '00:31',
+        ),
       ],
       context: 'Встреча одновременно служит проверкой деления по спикерам на трёх собеседниках. '
           'Главный риск пилота — правовые ограничения на обработку записей встреч.',

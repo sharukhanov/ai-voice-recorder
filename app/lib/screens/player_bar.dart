@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../format.dart';
 import '../theme.dart';
 
-/// Светлый воздушный плеер записи: play/pause, ±10 с, перемотка, скорость 1×–2×.
+/// Светлый воздушный плеер записи: play/pause, ±10 с, перемотка, длительность, скорость 1×–2×.
 class PlayerBar extends StatefulWidget {
   const PlayerBar({super.key, required this.player, required this.fallbackDuration});
   final AudioPlayer? player;
@@ -82,14 +82,14 @@ class _PlayerBarState extends State<PlayerBar> {
 
     return GlassCard(
       radius: 24,
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
       child: Column(
         children: [
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
               trackHeight: 3,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-              overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5.5),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
               activeTrackColor: GlassPalette.inkButton,
               inactiveTrackColor: GlassPalette.border,
               thumbColor: GlassPalette.inkButton,
@@ -106,19 +106,34 @@ class _PlayerBarState extends State<PlayerBar> {
                   : null,
             ),
           ),
-          Row(
-            children: [
-              SizedBox(
-                width: 48,
-                child: Text(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
                   timecode(pos),
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 11.5,
                     color: GlassPalette.textSecondary,
                     fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
-              ),
+                Text(
+                  timecode(total),
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: GlassPalette.textMuted,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              const SizedBox(width: 48),
               const Spacer(),
               IconButton(
                 tooltip: 'Назад 10 с',
@@ -174,7 +189,7 @@ class _PlayerBarState extends State<PlayerBar> {
                             setState(() {});
                           },
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                       child: Text(
                         '${speed.toString().replaceAll(RegExp(r'\.0$'), '')}×',
                         style: TextStyle(

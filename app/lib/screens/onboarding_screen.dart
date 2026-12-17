@@ -308,13 +308,7 @@ class _Slide extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       title,
-                      style: const TextStyle(
-                        fontSize: 31,
-                        fontWeight: FontWeight.w600,
-                        height: 1.14,
-                        letterSpacing: -0.7,
-                        color: GlassPalette.textPrimary,
-                      ),
+                      style: GlassPalette.serif(size: 32, height: 1.14),
                     ),
                     const SizedBox(height: 12),
                     Text(

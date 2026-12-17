@@ -69,20 +69,31 @@ class PdfExport {
             [for (final a in p.agreements) [n(), a.title, a.summary]], [1, 6, 10]));
       i = 0;
       content
-        ..add(heading('4. Задачи'))
-        ..add(table(['№', 'Задача', 'Ответственный', 'Срок', 'Таймкод'],
+        ..add(heading('4. Поручения и задачи'))
+        ..add(table(['№', 'Задача / поручение', 'Ответственный', 'Срок', 'Таймкод'],
             [for (final t in p.tasks) [n(), t.task, dash(t.owner), dash(t.deadline), dash(t.timecode)]],
-            [1, 7.5, 3.5, 3, 2]))
-        ..add(heading('5. Контекст'))
+            [1, 7.5, 3.5, 3, 2]));
+      if (p.positions.isNotEmpty) {
+        i = 0;
+        content
+          ..add(heading('5. Позиции участников'))
+          ..add(table(['№', 'Участник', 'Позиция', 'Таймкод'],
+              [for (final pos in p.positions) [n(), dash(pos.participant), dash(pos.position), dash(pos.timecode)]],
+              [1, 4, 10, 2]));
+      }
+      final offset = p.positions.isNotEmpty ? 1 : 0;
+      content
+        ..add(heading('${5 + offset}. Контекст'))
         ..add(pw.Text(dash(p.context), style: body))
-        ..add(heading('6. Карточка записи'))
+        ..add(heading('${6 + offset}. Карточка записи'))
         ..add(pw.Text('Дата записи: ${fullDate(r.recordedAt)}', style: body))
         ..add(pw.Text('Длительность: ${timecode(r.duration)}', style: body))
         ..add(pw.Text('Количество спикеров: ${p.speakersCount ?? r.speakersCount}', style: body))
         ..add(pw.Text('Комментарий по качеству: ${dash(p.qualityComment)}', style: body));
     }
 
-    content.add(heading('${p == null ? '' : '7. '}Полный текст расшифровки'));
+    final trNum = p == null ? '' : '${p.positions.isNotEmpty ? 8 : 7}. ';
+    content.add(heading('$trNum' 'Полный текст расшифровки'));
     for (final u in r.utterances) {
       content
         ..add(pw.Padding(

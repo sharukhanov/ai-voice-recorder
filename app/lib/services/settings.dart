@@ -22,6 +22,14 @@ class Settings {
   String get llmApiKey => _p.getString('llm_api_key') ?? '';
   set llmApiKey(String v) => _p.setString('llm_api_key', v.trim());
 
+  /// Адрес сервера расшифровки Whisper (для режима «Внешний сервер»).
+  String get whisperBaseUrl => _p.getString('whisper_base_url') ?? '';
+  set whisperBaseUrl(String v) => _p.setString('whisper_base_url', v.trim());
+
+  /// Режим обработки ИИ: true — локальные модели на телефоне (офлайн), false — внешний сервер.
+  bool get useOnDeviceAi => _p.getBool('use_on_device_ai') ?? false;
+  set useOnDeviceAi(bool v) => _p.setBool('use_on_device_ai', v);
+
   bool get llmConfigured => llmBaseUrl.isNotEmpty;
 
   /// Пропускать записи короче N секунд (случайные включения диктофона).

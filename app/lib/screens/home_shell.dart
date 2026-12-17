@@ -5,12 +5,12 @@ import '../main.dart';
 import '../models.dart';
 import '../store.dart';
 import '../theme.dart';
-import 'device_screen.dart';
 import 'list_screen.dart';
 import 'settings_screen.dart';
 
-/// Общий каркас со светлой парящей стеклянной нижней панелью (Записи · Диктофон · Настройки)
-/// и отдельной круглой акцентной кнопкой «+».
+/// Каркас приложения в духе Atoms + Craft: центрированный парящий нижний док
+/// с компактными вертикальными иконками (Записи · Настройки), а кнопка «+ Запись»
+/// вынесена в правый верхний угол главного экрана (как «+ Habits» в Atoms).
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, this.initialTab = 0});
   final int initialTab;
@@ -20,7 +20,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  late int _tab = widget.initialTab;
+  late int _tab = widget.initialTab.clamp(0, 1);
   bool _importing = false;
 
   Future<void> _importFiles({required RecordingSource source, required String title}) async {
@@ -59,16 +59,13 @@ class _HomeShellState extends State<HomeShell> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(6, 0, 6, 14),
-                child: Text(
-                  'Добавить запись',
-                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: GlassPalette.textPrimary),
-                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 0, 6, 14),
+                child: Text('Новая запись', style: GlassPalette.serif(size: 22)),
               ),
               _AddOptionTile(
                 icon: Icons.mic_rounded,
-                accent: GlassPalette.coral,
+                accent: GlassPalette.warmOrange,
                 title: 'Записать с телефона',
                 subtitle: 'Запись напрямую на микрофон iPhone / Android',
                 onTap: () {
@@ -78,7 +75,7 @@ class _HomeShellState extends State<HomeShell> {
                   );
                 },
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               _AddOptionTile(
                 icon: Icons.bluetooth_connected_rounded,
                 accent: GlassPalette.indigo,
@@ -89,10 +86,10 @@ class _HomeShellState extends State<HomeShell> {
                   setState(() => _tab = 1);
                 },
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               _AddOptionTile(
                 icon: Icons.audio_file_outlined,
-                accent: GlassPalette.amber,
+                accent: GlassPalette.teal,
                 title: 'Аудиофайл с телефона',
                 subtitle: 'Файлы, iCloud или записи из родного Диктофона (.m4a, .mp3, .wav, .ops)',
                 onTap: () {
@@ -115,55 +112,45 @@ class _HomeShellState extends State<HomeShell> {
         body: IndexedStack(
           index: _tab,
           children: [
-            ListScreen(onOpenDevice: () => setState(() => _tab = 1)),
-            DeviceScreen(
-              onImportUsb: () => _importFiles(
+            ListScreen(
+              onOpenDevice: () => setState(() => _tab = 1),
+              onAddRecording: _showAddMenu,
+              importing: _importing,
+            ),
+            SettingsScreen(
+              onSelectTab: (i) => setState(() => _tab = i.clamp(0, 1)),
+              onImportFiles: () => _importFiles(
                 source: RecordingSource.airec,
                 title: 'Записи с диктофона AIREC',
               ),
               importing: _importing,
             ),
-            SettingsScreen(onSelectTab: (i) => setState(() => _tab = i)),
           ],
         ),
         bottomNavigationBar: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-            child: Row(
-              children: [
-                Expanded(
-                  child: GlassPill(
-                    padding: const EdgeInsets.all(6),
-                    color: Colors.white.withValues(alpha: 0.86),
-                    borderColor: Colors.white,
-                    child: Row(
-                      children: [
-                        _NavPillItem(
-                          icon: Icons.graphic_eq_rounded,
-                          label: 'Записи',
-                          active: _tab == 0,
-                          onTap: () => setState(() => _tab = 0),
-                        ),
-                        _NavPillItem(
-                          icon: Icons.mic_none_rounded,
-                          label: 'Диктофон',
-                          active: _tab == 1,
-                          onTap: () => setState(() => _tab = 1),
-                        ),
-                        _NavPillItem(
-                          icon: Icons.tune_rounded,
-                          label: 'Настройки',
-                          active: _tab == 2,
-                          onTap: () => setState(() => _tab = 2),
-                        ),
-                      ],
-                    ),
+            padding: const EdgeInsets.fromLTRB(56, 0, 56, 14),
+            child: GlassPill(
+              padding: const EdgeInsets.all(5),
+              color: Colors.white.withValues(alpha: 0.9),
+              borderColor: Colors.white,
+              child: Row(
+                children: [
+                  _NavDockItem(
+                    icon: Icons.graphic_eq_rounded,
+                    label: 'Записи',
+                    active: _tab == 0,
+                    onTap: () => setState(() => _tab = 0),
                   ),
-                ),
-                const SizedBox(width: 12),
-                _ImportFab(importing: _importing, onTap: _showAddMenu),
-              ],
+                  _NavDockItem(
+                    icon: Icons.tune_rounded,
+                    label: 'Настройки',
+                    active: _tab == 1,
+                    onTap: () => setState(() => _tab = 1),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -197,15 +184,15 @@ class _AddOptionTile extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               color: accent.withValues(alpha: 0.12),
             ),
-            child: Icon(icon, size: 22, color: accent),
+            child: Icon(icon, size: 20, color: accent),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -226,8 +213,8 @@ class _AddOptionTile extends StatelessWidget {
   }
 }
 
-class _NavPillItem extends StatelessWidget {
-  const _NavPillItem({
+class _NavDockItem extends StatelessWidget {
+  const _NavDockItem({
     required this.icon,
     required this.label,
     required this.active,
@@ -246,74 +233,31 @@ class _NavPillItem extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
+          duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            color: active ? GlassPalette.inkButton : Colors.transparent,
+            color: active ? GlassPalette.surfaceSubtle : Colors.transparent,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 icon,
-                size: 18,
-                color: active ? Colors.white : GlassPalette.textSecondary,
+                size: 19,
+                color: active ? GlassPalette.textPrimary : GlassPalette.textMuted,
               ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                    color: active ? Colors.white : GlassPalette.textSecondary,
-                  ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                  color: active ? GlassPalette.textPrimary : GlassPalette.textMuted,
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ImportFab extends StatelessWidget {
-  const _ImportFab({required this.importing, required this.onTap});
-  final bool importing;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: 'Добавить запись',
-      child: GestureDetector(
-        onTap: importing ? null : onTap,
-        child: Container(
-          width: 56,
-          height: 56,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: GlassPalette.indigo,
-            boxShadow: [
-              BoxShadow(
-                color: GlassPalette.indigo.withValues(alpha: 0.36),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Center(
-            child: importing
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                  )
-                : const Icon(Icons.add_rounded, size: 28, color: Colors.white),
           ),
         ),
       ),
