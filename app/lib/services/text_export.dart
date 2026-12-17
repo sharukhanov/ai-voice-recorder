@@ -3,8 +3,8 @@ import '../models.dart';
 
 /// Текст для «Копировать / Поделиться».
 class TextExport {
-  static String transcript(Recording r) => r.utterances
-      .map((u) => '${r.speakerName(u.speaker)} [${timecode(u.start)}]\n${u.text}')
+  static String transcript(Recording r) => r.groupedUtterances
+      .map((u) => '${r.speakerName(u.speaker)} [${timecode(u.start)} – ${timecode(u.end)}]\n${u.text}')
       .join('\n\n');
 
   static String protocol(Recording r) {

@@ -173,6 +173,27 @@ class Recording {
 
   int get speakersCount => utterances.map((u) => u.speaker).toSet().length;
 
+  /// Склеивает подряд идущие реплики одного спикера в единые интервалы `start – end`
+  /// (если между ними нет большой паузы), чтобы не дробить речь по секундам.
+  List<Utterance> get groupedUtterances {
+    if (utterances.isEmpty) return const [];
+    final out = <Utterance>[];
+    for (final u in utterances) {
+      if (out.isNotEmpty && out.last.speaker == u.speaker && (u.start - out.last.end) <= 15) {
+        final prev = out.removeLast();
+        out.add(Utterance(
+          start: prev.start,
+          end: u.end > prev.end ? u.end : prev.end,
+          speaker: prev.speaker,
+          text: '${prev.text}\n\n${u.text}',
+        ));
+      } else {
+        out.add(u);
+      }
+    }
+    return out;
+  }
+
   /// Первая строка текста для списка.
   String get preview => utterances.isEmpty ? '' : utterances.first.text;
 

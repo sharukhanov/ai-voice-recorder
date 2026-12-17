@@ -12,11 +12,9 @@ import '../theme.dart';
 import 'recording_screen.dart';
 
 /// Главный экран в стиле Atoms:
-/// - тёплая бумажная база `#F5F4EF`, статус AIREC слева и чёрная пилюля «+ Запись» справа;
-/// - компактная лента дней недели (нажатие фильтрует по дню, повторное — показывает все);
+/// - тёплая бумажная база `#F5F4EF`, редакционный заголовок «Записи», статус AIREC и чёрная пилюля «+ Запись»;
 /// - постоянно открытая мягкая строка поиска;
-/// - крупные супер-скруглённые белые карточки (`30px`) с редакционной антиквой `Georgia`
-///   и кнопкой «Поделиться ↑» в правом верхнем углу.
+/// - чистый список всех записей в крупных скруглённых карточках (`30px`) с кнопкой «Поделиться ↑».
 class ListScreen extends StatefulWidget {
   const ListScreen({
     super.key,
@@ -35,7 +33,6 @@ class ListScreen extends StatefulWidget {
 
 class _ListScreenState extends State<ListScreen> {
   String _query = '';
-  DateTime? _selectedDay;
   final _searchCtrl = TextEditingController();
 
   @override
@@ -43,8 +40,6 @@ class _ListScreenState extends State<ListScreen> {
     _searchCtrl.dispose();
     super.dispose();
   }
-
-  bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
   Future<bool> _confirmDelete(Recording r) async =>
       await showDialog<bool>(
@@ -65,9 +60,8 @@ class _ListScreenState extends State<ListScreen> {
 
   List<Recording> _filter(List<Recording> all) {
     final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return all;
     return all.where((r) {
-      if (_selectedDay != null && !_sameDay(r.recordedAt, _selectedDay!)) return false;
-      if (q.isEmpty) return true;
       final inTitle = (r.protocol?.title ?? '').toLowerCase().contains(q);
       final inSummary = (r.protocol?.summary ?? '').toLowerCase().contains(q);
       final inText = r.utterances.any((u) => u.text.toLowerCase().contains(q));
@@ -77,6 +71,18 @@ class _ListScreenState extends State<ListScreen> {
 
   void _open(Recording r) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => RecordingScreen(id: r.id)));
+  }
+
+  String _librarySummary(List<Recording> all) {
+    if (all.isEmpty) return 'Пока ничего нет';
+    final n = all.length;
+    final word = (n % 10 == 1 && n % 100 != 11)
+        ? 'запись'
+        : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20))
+            ? 'записи'
+            : 'записей';
+    final total = all.fold<double>(0, (s, r) => s + r.duration);
+    return '$n $word · ${durationLabel(total)}';
   }
 
   void _showShareMenu(Recording r) {
@@ -154,15 +160,17 @@ class _ListScreenState extends State<ListScreen> {
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Верхняя панель в стиле Atoms: статус AIREC слева + чёрная пилюля «+ Запись» справа
+                  // Верхняя панель: заголовок «Записи» + чёрная пилюля «+ Запись»
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      _DeviceStatusPill(connected: false, onTap: widget.onOpenDevice),
-                      const Spacer(),
+                      Expanded(
+                        child: Text('Записи', style: GlassPalette.serif(size: 32, height: 1.1)),
+                      ),
                       Material(
                         color: GlassPalette.inkButton,
                         borderRadius: BorderRadius.circular(999),
@@ -193,16 +201,19 @@ class _ListScreenState extends State<ListScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
-                  // Интерактивная лента дней недели (как в Atoms)
-                  _WeekStrip(
-                    recordings: all,
-                    selectedDay: _selectedDay,
-                    onSelectDay: (d) => setState(() {
-                      _selectedDay = (_selectedDay != null && _sameDay(_selectedDay!, d)) ? null : d;
-                    }),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _librarySummary(all),
+                          style: const TextStyle(fontSize: 13.5, color: GlassPalette.textSecondary),
+                        ),
+                      ),
+                      _DeviceStatusPill(connected: false, onTap: widget.onOpenDevice),
+                    ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   // Постоянно открытая строка поиска
                   GlassCard(
                     radius: 999,
@@ -254,9 +265,8 @@ class _ListScreenState extends State<ListScreen> {
             SliverFillRemaining(
               hasScrollBody: false,
               child: _EmptyState(
-                filtered: _query.trim().isNotEmpty || _selectedDay != null,
+                filtered: _query.trim().isNotEmpty,
                 onReset: () => setState(() {
-                  _selectedDay = null;
                   _query = '';
                   _searchCtrl.clear();
                 }),
@@ -297,120 +307,6 @@ class _ListScreenState extends State<ListScreen> {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// Лента последних 7 дней (как в Atoms: дни недели, сегодня в чёрной пилюле, оранжевая точка — есть записи).
-class _WeekStrip extends StatelessWidget {
-  const _WeekStrip({
-    required this.recordings,
-    required this.selectedDay,
-    required this.onSelectDay,
-  });
-
-  final List<Recording> recordings;
-  final DateTime? selectedDay;
-  final void Function(DateTime day) onSelectDay;
-
-  static const _weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-
-  bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
-
-  @override
-  Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final days = [for (var i = 6; i >= 0; i--) today.subtract(Duration(days: i))];
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        for (final d in days)
-          _DayCell(
-            label: _sameDay(d, today) ? 'Сег' : _weekdays[d.weekday - 1],
-            number: two(d.day),
-            isToday: _sameDay(d, today),
-            isSelected: selectedDay != null && _sameDay(d, selectedDay!),
-            hasRecordings: recordings.any((r) => _sameDay(r.recordedAt, d)),
-            onTap: () => onSelectDay(d),
-          ),
-      ],
-    );
-  }
-}
-
-class _DayCell extends StatelessWidget {
-  const _DayCell({
-    required this.label,
-    required this.number,
-    required this.isToday,
-    required this.isSelected,
-    required this.hasRecordings,
-    required this.onTap,
-  });
-
-  final String label;
-  final String number;
-  final bool isToday;
-  final bool isSelected;
-  final bool hasRecordings;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final highlight = isSelected || isToday;
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: 44,
-        child: Column(
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: highlight ? FontWeight.w700 : FontWeight.w500,
-                color: highlight ? GlassPalette.textPrimary : GlassPalette.textMuted,
-              ),
-            ),
-            const SizedBox(height: 6),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 32,
-              height: 26,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                color: isSelected
-                    ? GlassPalette.warmOrange
-                    : isToday
-                        ? GlassPalette.inkButton
-                        : Colors.transparent,
-              ),
-              child: Text(
-                number,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: highlight ? FontWeight.w700 : FontWeight.w500,
-                  color: highlight ? Colors.white : GlassPalette.textSecondary,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
-            const SizedBox(height: 5),
-            Container(
-              width: 4.5,
-              height: 4.5,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: hasRecordings ? GlassPalette.warmOrange : Colors.transparent,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -576,7 +472,7 @@ class _DeviceStatusPill extends StatelessWidget {
       onTap: onTap,
       color: Colors.white,
       borderColor: GlassPalette.border,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -613,21 +509,21 @@ class _EmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                filtered ? 'В этот день записей нет' : 'Записей пока нет',
+                filtered ? 'Ничего не нашлось' : 'Записей пока нет',
                 style: GlassPalette.serif(size: 21),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
                 filtered
-                    ? 'Сбросьте фильтр, чтобы увидеть все встречи.'
+                    ? 'Попробуйте другое слово из названия или расшифровки.'
                     : 'Нажмите «+ Запись» сверху, чтобы записать с телефона, забрать записи с AIREC или загрузить файл.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 13.5, height: 1.45, color: GlassPalette.textSecondary),
               ),
               if (filtered) ...[
                 const SizedBox(height: 14),
-                TextButton(onPressed: onReset, child: const Text('Показать все записи')),
+                TextButton(onPressed: onReset, child: const Text('Сбросить поиск')),
               ],
             ],
           ),

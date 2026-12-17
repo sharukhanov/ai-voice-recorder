@@ -36,10 +36,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text('Переезд сервиса и пилот'), findsOneWidget);
+    expect(find.text('Подготовка доклада к совету Сколково'), findsOneWidget);
     expect(find.text('Закупка партии диктофонов AIREC'), findsOneWidget);
 
-    await tester.tap(find.text('Переезд сервиса и пилот'));
+    await tester.tap(find.text('Подготовка доклада к совету Сколково'));
     await tester.pumpAndSettle();
 
     expect(find.text('Текст'), findsOneWidget);

@@ -382,6 +382,7 @@ class _TranscriptTab extends StatelessWidget {
             : 'Идёт обработка записи…',
       );
     }
+    final blocks = r.groupedUtterances;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 36),
       children: [
@@ -398,7 +399,8 @@ class _TranscriptTab extends StatelessWidget {
               elevated: false,
               onTap: onCopyAll,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              color: Colors.white,
+              color: GlassPalette.surfaceSubtle,
+              borderColor: Colors.transparent,
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -414,11 +416,12 @@ class _TranscriptTab extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        for (final u in r.utterances)
+        for (final u in blocks)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: GlassCard(
               radius: 20,
+              color: GlassPalette.bg,
               padding: const EdgeInsets.all(15),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -435,9 +438,10 @@ class _TranscriptTab extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                         onTap: () => onTapTimecode(u.start),
                         child: Text(
-                          timecode(u.start),
+                          '${timecode(u.start)} – ${timecode(u.end)}',
                           style: const TextStyle(
                             fontSize: 12,
+                            fontWeight: FontWeight.w500,
                             color: GlassPalette.textMuted,
                             fontFeatures: [FontFeature.tabularFigures()],
                           ),
@@ -445,10 +449,10 @@ class _TranscriptTab extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   SelectableText(
                     u.text,
-                    style: const TextStyle(fontSize: 15, height: 1.45, color: GlassPalette.textPrimary),
+                    style: const TextStyle(fontSize: 14.5, height: 1.5, color: GlassPalette.textPrimary),
                   ),
                 ],
               ),
